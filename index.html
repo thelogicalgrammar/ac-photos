@@ -293,14 +293,14 @@ async function refresh(){
   catch(e){$('status').textContent='Could not reach the shared list; saving may not work right now.';$('status').className='note warn';}
 }
 async function start(){
-  photos=JSON.parse(new TextDecoder().decode(await dec('data.bin')));
+  photos=JSON.parse(new TextDecoder().decode(await dec('data.bin?v=4')));
   $('lock').remove();render();$('status').textContent='Loading the shared list…';
   await refresh();setInterval(()=>{if(!document.hidden)refresh();},30000);
 }
 async function unlockWith(key,token){KEY=key;TOKEN=token;await start();}
 $('lockform').addEventListener('submit',async e=>{e.preventDefault();
   const pw=$('pw').value.trim();if(!pw)return;$('unlock').disabled=true;$('lockerr').textContent='Checking…';
-  try{const k=await deriveKey(pw);KEY=k;await dec('data.bin');
+  try{const k=await deriveKey(pw);KEY=k;await dec('data.bin?v=4');
     const t=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ac-photos-token:'+pw)));
     if($('rem').checked){try{localStorage.setItem('acp-k',hex(await crypto.subtle.exportKey('raw',k)));localStorage.setItem('acp-t',t);}catch(_){}}
     await unlockWith(k,t);
