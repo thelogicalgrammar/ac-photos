@@ -231,7 +231,10 @@ function open(id){
   $('single').hidden=multi;$('multi').hidden=!multi;if(multi&&p.guess)$('useg').hidden=true;
   $('wherelab').firstChild.textContent=multi?'Anyone else, or a note ':'Who is where? ';
   $('where').placeholder=multi?'e.g. the person behind 3 is Frank Veltman':'e.g. Partee at the lectern, Kamp on the left';
-  const k=$('known');k.hidden=!p.known;if(p.known)k.innerHTML=`<small>Already named, but we don’t know which number:</small><b>${esc(p.known)}</b><small>${p.pre&&!isNum(v)?'Where an earlier comment said who stands where, we’ve filled that in. Please check it and add the others.':'Please type them at their number too.'}</small>`;
+  const nm=x=>String(x).toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z\u00c0-\u024f]/g,'');const ln=x=>{const w=String(x).replace(/\(.*?\)/g,'').trim().split(/\s+/);return nm(w[w.length-1]||'');};
+  const entered=v?String(v.names)+' '+String(v.where||''):'';const ent=nm(entered);
+  const rest=(p.known||'').split(',').map(x=>x.trim()).filter(x=>x&&!ent.includes(nm(x))&&!(ln(x).length>3&&ent.includes(ln(x))));
+  const k=$('known');k.hidden=!rest.length;if(rest.length)k.innerHTML=`<small>${v?'Also already named, but not yet given a number:':'Already named, but we don’t know which number:'}</small><b>${esc(rest.join(', '))}</b><small>${p.pre&&!isNum(v)?'Where an earlier comment said who stands where, we’ve filled that in. Please check it and add the others.':'Please type them at their number too.'}</small>`;
   const m=multi&&isNum(v)?parse(v.names):(multi&&p.pre?p.pre:{});if(v&&multi&&v.where)$('where').value=v.where;
   $('who').innerHTML=multi?p.faces.map((f,i)=>`<div class="r"><span class="n">${i+1}</span><input type="text" id="w${i+1}" data-i="${i+1}" autocomplete="off" aria-label="Person ${i+1}" placeholder="Person ${i+1}" value="${esc(m[i+1]||'')}"></div>`).join(''):'';
   $('marks').innerHTML=multi?p.faces.map(([x,y,w,h],i)=>{const bl=y<0.07;return `<div class="box" data-b="${i+1}" style="left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${h*100}%"></div><button type="button" class="mk${bl?' below':''}${m[i+1]?' has':''}" data-m="${i+1}" style="left:${(x+w/2)*100}%;top:${(bl?y+h:y)*100}%" aria-label="Person ${i+1}">${i+1}</button>`}).join(''):'';
