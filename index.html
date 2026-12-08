@@ -75,6 +75,7 @@ main{padding:8px max(4vw,16px) 64px}
 .print:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgb(0 0 0/.12)}
 .print img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line);border-radius:2px}
 .print .cap{position:absolute;left:10px;right:10px;bottom:6px;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.print .ppl{position:absolute;top:14px;right:14px;background:rgb(0 0 0/.7);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px}
 .print .tag{position:absolute;top:14px;left:14px;background:var(--acc);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px}
 .empty{padding:60px 0;text-align:center;color:var(--mute)}
 .empty h2{font-size:32px;color:var(--ink);margin-bottom:8px}
@@ -85,7 +86,20 @@ main{padding:8px max(4vw,16px) 64px}
 .sheet{position:fixed;inset:0;z-index:20;display:none;background:rgb(0 0 0/.55)}
 .sheet.open{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px)}
 .view{display:grid;place-items:center;padding:16px;position:relative}
-.view img{max-width:100%;max-height:calc(100vh - 32px);object-fit:contain;border-radius:3px;box-shadow:0 10px 40px rgb(0 0 0/.5)}
+.stage{position:relative;display:inline-block;line-height:0}
+.view img{display:block;max-width:100%;max-height:calc(100vh - 32px);object-fit:contain;border-radius:3px;box-shadow:0 10px 40px rgb(0 0 0/.5)}
+.mk{position:absolute;transform:translate(-50%,calc(-100% - 4px));min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#c8102e;color:#fff;font:600 15px/24px Inter,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgb(0 0 0/.5);cursor:pointer;transition:transform .15s}
+.mk.below{transform:translate(-50%,4px)}
+.mk.on{background:#fff;color:#c8102e;border-color:#c8102e;z-index:2;scale:1.25}
+.mk.has{background:#1c7c3c}
+.box{position:absolute;border:2px solid rgb(255 255 255/.85);border-radius:4px;pointer-events:none;opacity:0;transition:opacity .15s}
+.box.on{opacity:1}
+.who{display:grid;gap:8px}
+.who .r{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center}
+.who .n{width:30px;height:30px;border-radius:15px;background:#c8102e;color:#fff;font-weight:600;display:grid;place-items:center;font-size:14px}
+.known{background:var(--accbg);border-radius:6px;padding:10px 14px;font-size:15px}
+.known small{display:block;color:var(--mute)}
+.fin{font-weight:400;font-size:15px;display:flex;gap:8px;align-items:flex-start}
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:rgb(255 255 255/.9);color:#111;font-size:22px;cursor:pointer}
 .nav.prev{left:12px}.nav.next{right:12px}
 .panel{background:var(--card);padding:22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
@@ -105,16 +119,24 @@ input[type=text]{width:100%;min-height:44px;padding:10px 12px;font-size:16px;bor
 @media(max-width:760px){.sheet.open{grid-template-columns:1fr;grid-template-rows:minmax(0,45vh) auto}.view img{max-height:calc(45vh - 32px)}.panel{max-height:55vh}}
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle">
-  <div class="view"><img id="big" alt=""><button class="nav prev" id="prev" aria-label="Previous photo">‹</button><button class="nav next" id="next" aria-label="Next photo">›</button></div>
+  <div class="view"><div class="stage"><img id="big" alt=""><div id="marks"></div></div><button class="nav prev" id="prev" aria-label="Previous photo">‹</button><button class="nav next" id="next" aria-label="Next photo">›</button></div>
   <form class="panel" id="form">
     <button type="button" class="close" id="close" aria-label="Close">×</button>
     <h2 id="ptitle">Who is in this photo?</h2>
     <div class="meta" id="meta"></div>
     <div class="guess" id="guess" hidden></div>
+    <div class="known" id="known" hidden></div>
+    <div id="single">
     <label for="names">Name(s)</label>
-    <input type="text" id="names" autocomplete="off" placeholder="e.g. Barbara Partee, Hans Kamp">
-    <p class="hint">Separate several people with commas.</p>
-    <label for="where">Who is where? <span style="font-weight:400;color:var(--mute)">(optional)</span></label>
+    <input type="text" id="names" autocomplete="off" placeholder="e.g. Barbara Partee, Hans Kamp" style="margin-top:6px">
+    <p class="hint" style="margin-top:6px">Separate several people with commas.</p>
+    </div>
+    <div id="multi" hidden>
+      <p class="hint" style="margin:0 0 8px">Each person is numbered in the photo. Fill in the ones you recognise and leave the rest empty.</p>
+      <div class="who" id="who"></div>
+      <label class="fin" style="margin-top:10px"><input type="checkbox" id="fin"> Nobody else here is recognisable (mark this photo as finished)</label>
+    </div>
+    <label for="where" id="wherelab">Who is where? <span style="font-weight:400;color:var(--mute)">(optional)</span></label>
     <input type="text" id="where" autocomplete="off" placeholder="e.g. Partee at the lectern, Kamp on the left">
     <div class="btns">
       <button class="btn pri" id="save" type="submit">Save and next</button>
@@ -155,7 +177,14 @@ async function imgUrl(id){if(!urls[id])urls[id]=dec('img/'+id+'.bin').then(b=>UR
 const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const im=e.target;io.unobserve(im);imgUrl(im.dataset.src).then(u=>{im.src=u;}).catch(()=>{});}},{rootMargin:'600px'});
 async function api(body){const r=await fetch(body?API:API+'?t='+TOKEN,body?{method:'POST',body:JSON.stringify({...body,t:TOKEN})}:{});if(!r.ok)throw new Error(r.status);const j=await r.json();if(j&&j.error)throw new Error(j.error);return j;}
 
-const pending=()=>photos.filter(p=>!ids[p.id]);
+const nf=p=>(p.faces||[]).length;
+const isNum=v=>/^\s*\d+\s*:/.test((v&&v.names)||'');
+function parse(names){const m={};String(names||'').replace(/\[complete\]/g,'').split(';').forEach(s=>{const r=s.match(/^\s*(\d+)\s*:\s*(.*)$/);if(r&&r[2].trim())m[r[1]]=r[2].trim();});return m;}
+function isDone(p){const v=ids[p.id];if(!v)return false;if(nf(p)<2||!isNum(v))return true;if(/\[complete\]/.test(v.names))return true;const m=parse(v.names);for(let i=1;i<=nf(p);i++)if(!m[i])return false;return true;}
+const partly=p=>!!p.known||(ids[p.id]&&!isDone(p));
+const shown=v=>String(v||'').replace(/\s*\[complete\]/,'');
+const prev={};
+const pending=()=>photos.filter(p=>!isDone(p));
 const visible=()=>pending().filter(p=>year==='all'||p.year===+year);
 
 function render(){
@@ -172,7 +201,7 @@ function render(){
     const ys=[...new Set(vis.map(p=>p.year))];
     $('main').innerHTML=ys.map(y=>{const ps=vis.filter(p=>p.year===y);
       return `<section class="year"><h2>${y}<span>${ps.length} to identify</span></h2><div class="grid">`+
-      ps.map(p=>`<button class="print" data-id="${p.id}" aria-label="Open photo from ${y}"><img data-src="${p.id}" alt="Unidentified photo, Amsterdam Colloquium ${y}">${p.guess?'<span class="tag">Guess to check</span>':''}<span class="cap">${esc(p.file.split('/').pop())}</span></button>`).join('')+'</div></section>';}).join('');
+      ps.map(p=>`<button class="print" data-id="${p.id}" aria-label="Open photo from ${y}"><img data-src="${p.id}" alt="Unidentified photo, Amsterdam Colloquium ${y}">${p.guess?'<span class="tag">Guess to check</span>':partly(p)?'<span class="tag">Partly named</span>':''}${nf(p)>=2?`<span class="ppl">${nf(p)} people</span>`:''}<span class="cap">${esc(p.file.split('/').pop())}</span></button>`).join('')+'</div></section>';}).join('');
   }
   document.querySelectorAll('img[data-src]').forEach(im=>io.observe(im));
   renderDone();
@@ -186,7 +215,7 @@ async function renderDone(){
   setTimeout(()=>document.querySelectorAll('#donelist img[data-src]').forEach(im=>io.observe(im)),0);
   $('donelist').innerHTML=list.map(([k,v])=>{const p=byId[k];if(!p)return'';
     const who='';
-    return `<li><img data-src="${k}" alt=""><div class="t"><b>${esc(v.names)}</b>${esc(p.year)}${esc(v.where?' · '+v.where:'')}${who}</div><button class="btn" data-undo="${k}">Undo</button></li>`}).join('');
+    return `<li><img data-src="${k}" alt=""><div class="t"><b>${esc(shown(v.names))}</b>${esc(p.year)}${esc(v.where?' · '+v.where:'')}${who}</div><button class="btn" data-undo="${k}">Undo</button></li>`}).join('');
 }
 
 function open(id){
@@ -197,10 +226,18 @@ function open(id){
   if(p.guess){g.hidden=false;g.innerHTML=`<small>Our guess</small><b>${esc(p.guess)}</b><small>${esc(p.why||'')}</small><div class="btns" style="margin-top:8px"><button type="button" class="btn" id="useg">Use this guess</button></div>`;
     $('useg').onclick=()=>{$('names').value=p.guess.replace(/\?/g,'');$('names').focus();};}
   else g.hidden=true;
-  $('names').value='';$('where').value='';$('msg').textContent='';
+  $('names').value='';$('where').value='';$('msg').textContent='';$('fin').checked=false;
+  const n=nf(p),multi=n>=2,v=ids[p.id];
+  $('single').hidden=multi;$('multi').hidden=!multi;if(multi&&p.guess)$('useg').hidden=true;
+  $('wherelab').firstChild.textContent=multi?'Anyone else, or a note ':'Who is where? ';
+  $('where').placeholder=multi?'e.g. the person behind 3 is Frank Veltman':'e.g. Partee at the lectern, Kamp on the left';
+  const k=$('known');k.hidden=!p.known;if(p.known)k.innerHTML=`<small>Already named, but we don’t know which number:</small><b>${esc(p.known)}</b><small>Please type them at their number too.</small>`;
+  const m=multi&&isNum(v)?parse(v.names):{};if(v&&multi&&v.where)$('where').value=v.where;
+  $('who').innerHTML=multi?p.faces.map((f,i)=>`<div class="r"><span class="n">${i+1}</span><input type="text" id="w${i+1}" data-i="${i+1}" autocomplete="off" aria-label="Person ${i+1}" placeholder="Person ${i+1}" value="${esc(m[i+1]||'')}"></div>`).join(''):'';
+  $('marks').innerHTML=multi?p.faces.map(([x,y,w,h],i)=>{const bl=y<0.07;return `<div class="box" data-b="${i+1}" style="left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${h*100}%"></div><button type="button" class="mk${bl?' below':''}${m[i+1]?' has':''}" data-m="${i+1}" style="left:${(x+w/2)*100}%;top:${(bl?y+h:y)*100}%" aria-label="Person ${i+1}">${i+1}</button>`}).join(''):'';
   $('save').disabled=!db;
   $('sheet').classList.add('open');document.body.style.overflow='hidden';
-  setTimeout(()=>$('names').focus(),30);
+  setTimeout(()=>(multi?$('w1'):$('names')).focus(),30);
 }
 function close(){$('sheet').classList.remove('open');document.body.style.overflow='';cur=null;}
 function step(d){
@@ -212,12 +249,16 @@ function step(d){
 
 async function save(e){
   e.preventDefault();if(!cur||!db)return;
-  const names=$('names').value.trim();
-  if(!names){$('msg').textContent='Type at least one name, or press “Don’t know”.';return;}
+  let names;
+  if(nf(cur)>=2){const n=nf(cur),parts=[];for(let i=1;i<=n;i++){const x=$('w'+i).value.trim().replace(/;/g,',');if(x)parts.push(i+': '+x);}
+    if(!parts.length&&!$('fin').checked){$('msg').textContent='Type at least one name, or press “Don’t know”.';return;}
+    names=(parts.join('; ')+(($('fin').checked||parts.length===n)?' [complete]':'')).trim();}
+  else{names=$('names').value.trim();if(!names){$('msg').textContent='Type at least one name, or press “Don’t know”.';return;}}
   const id=cur.id,where=$('where').value.trim();
   $('save').disabled=true;$('msg').textContent='Saving…';
   try{
     const vis=visible();const i=vis.findIndex(p=>p.id===id);const nextP=vis[i+1]||vis[0];
+    prev[id]=ids[id]?{names:ids[id].names,where:ids[id].where}:null;
     ids=await api({id,names,where,year:cur.year,file:cur.file});render();
     if(nextP&&nextP.id!==id)open(nextP.id);else close();
     $('msg').textContent='Saved. Thank you!';
@@ -226,23 +267,29 @@ async function save(e){
 }
 
 async function undo(id){
-  try{ids=await api({id,undo:true});render();}catch(e){$('status').textContent='Could not undo that entry.';$('status').className='note warn';}
+  try{const p=photos.find(x=>x.id===id)||{};const b=prev[id];
+    ids=await api(b?{id,names:b.names,where:b.where||'',year:p.year,file:p.file}:{id,undo:true});delete prev[id];render();}catch(e){$('status').textContent='Could not undo that entry.';$('status').className='note warn';}
 }
 
 document.addEventListener('click',e=>{
   const c=e.target.closest('.chip');if(c){year=c.dataset.y;render();window.scrollTo({top:0});return;}
+  const mk=e.target.closest('[data-m]');if(mk){const el=$('w'+mk.dataset.m);if(el)el.focus();return;}
   const p=e.target.closest('.print');if(p){open(p.dataset.id);return;}
   const u=e.target.closest('[data-undo]');if(u){undo(u.dataset.undo);}
 });
 $('form').addEventListener('submit',save);
+const hl=i=>document.querySelectorAll('[data-m],[data-b]').forEach(el=>el.classList.toggle('on',(el.dataset.m||el.dataset.b)===String(i)));
+$('who').addEventListener('focusin',e=>{if(e.target.dataset.i)hl(e.target.dataset.i);});
+$('who').addEventListener('focusout',()=>hl(-1));
+$('who').addEventListener('input',e=>{const i=e.target.dataset.i;if(i)document.querySelector(`[data-m="${i}"]`)?.classList.toggle('has',!!e.target.value.trim());});
 $('skip').onclick=()=>step(1);$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('close').onclick=close;
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))close();});
 document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();
   if(document.activeElement.tagName==='INPUT')return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);});
 
 async function refresh(){
-  try{const n=await api();ids=n;render();$('status').textContent='Click a photo, type the names you recognise, save. Named photos disappear for everyone.';$('status').className='note';
-    if(cur&&ids[cur.id]&&$('sheet').classList.contains('open')&&!$('names').value)step(1);}
+  try{const n=await api();ids=n;render();$('status').textContent='Click a photo and type the names you recognise. Where people are numbered, give one name per number. Finished photos disappear for everyone.';$('status').className='note';
+    if(cur&&isDone(cur)&&$('sheet').classList.contains('open')&&!$('names').value&&![...document.querySelectorAll('#who input')].some(x=>x.value))step(1);}
   catch(e){$('status').textContent='Could not reach the shared list; saving may not work right now.';$('status').className='note warn';}
 }
 async function start(){
