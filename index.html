@@ -270,7 +270,7 @@ async function save(e){
     const vis=visible();const i=vis.findIndex(p=>p.id===id);const nextP=vis[i+1]||vis[0];
     prev[id]=ids[id]?{names:ids[id].names,where:ids[id].where}:null;
     BY=$('by').value.trim().slice(0,100);try{localStorage.setItem('acp-by',BY);}catch(_){}
-    ids=await api({id,names,where,year:cur.year,file:cur.file,by:BY});render();
+    ids=await api({id,names,where,year:cur.year,file:cur.file+(BY?' | by: '+BY:''),by:BY});render();
     if(nextP&&nextP.id!==id)open(nextP.id);else close();
     $('msg').textContent='Saved. Thank you!';
   }catch(err){$('msg').textContent='Could not save. Check your connection and try again.';}
@@ -279,7 +279,7 @@ async function save(e){
 
 async function undo(id){
   try{const p=photos.find(x=>x.id===id)||{};const b=prev[id];
-    ids=await api(b?{id,names:b.names,where:b.where||'',year:p.year,file:p.file,by:BY}:{id,undo:true,by:BY});delete prev[id];render();}catch(e){$('status').textContent='Could not undo that entry.';$('status').className='note warn';}
+    ids=await api(b?{id,names:b.names,where:b.where||'',year:p.year,file:p.file+(BY?' | by: '+BY:''),by:BY}:{id,undo:true,by:BY});delete prev[id];render();}catch(e){$('status').textContent='Could not undo that entry.';$('status').className='note warn';}
 }
 
 document.addEventListener('click',e=>{
