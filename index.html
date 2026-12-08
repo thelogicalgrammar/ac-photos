@@ -138,6 +138,8 @@ input[type=text]{width:100%;min-height:44px;padding:10px 12px;font-size:16px;bor
     </div>
     <label for="where" id="wherelab">Who is where? <span style="font-weight:400;color:var(--mute)">(optional)</span></label>
     <input type="text" id="where" autocomplete="off" placeholder="e.g. Partee at the lectern, Kamp on the left">
+    <label for="by">Your name <span style="font-weight:400;color:var(--mute)">(so we know who helped)</span></label>
+    <input type="text" id="by" autocomplete="name" placeholder="e.g. Barbara Partee">
     <div class="btns">
       <button class="btn pri" id="save" type="submit">Save and next</button>
       <button class="btn" id="skip" type="button">Don’t know, next</button>
@@ -184,6 +186,7 @@ function isDone(p){const v=ids[p.id];if(!v)return false;if(nf(p)<2||!isNum(v))re
 const partly=p=>!!p.known||(ids[p.id]&&!isDone(p));
 const shown=v=>String(v||'').replace(/\s*\[complete\]/,'');
 const prev={};
+let BY='';try{const q=new URLSearchParams(location.search).get('by');if(q){BY=q.trim().slice(0,100);localStorage.setItem('acp-by',BY);}else BY=localStorage.getItem('acp-by')||'';}catch(_){}
 const pending=()=>photos.filter(p=>!isDone(p));
 const visible=()=>pending().filter(p=>year==='all'||p.year===+year);
 
@@ -232,7 +235,7 @@ function open(id){
   if(p.guess){g.hidden=false;g.innerHTML=`<small>Our guess</small><b>${esc(p.guess)}</b><small>${esc(p.why||'')}</small><div class="btns" style="margin-top:8px"><button type="button" class="btn" id="useg">Use this guess</button></div>`;
     $('useg').onclick=()=>{$('names').value=p.guess.replace(/\?/g,'');$('names').focus();};}
   else g.hidden=true;
-  $('names').value='';$('where').value='';$('msg').textContent='';$('fin').checked=false;
+  $('names').value='';$('where').value='';$('msg').textContent='';$('fin').checked=false;$('by').value=BY;
   const n=nf(p),multi=n>=2,v=ids[p.id];
   $('single').hidden=multi;$('multi').hidden=!multi;if(multi&&p.guess)$('useg').hidden=true;
   $('wherelab').firstChild.textContent=multi?'Anyone else, or a note ':'Who is where? ';
@@ -266,7 +269,8 @@ async function save(e){
   try{
     const vis=visible();const i=vis.findIndex(p=>p.id===id);const nextP=vis[i+1]||vis[0];
     prev[id]=ids[id]?{names:ids[id].names,where:ids[id].where}:null;
-    ids=await api({id,names,where,year:cur.year,file:cur.file});render();
+    BY=$('by').value.trim().slice(0,100);try{localStorage.setItem('acp-by',BY);}catch(_){}
+    ids=await api({id,names,where,year:cur.year,file:cur.file,by:BY});render();
     if(nextP&&nextP.id!==id)open(nextP.id);else close();
     $('msg').textContent='Saved. Thank you!';
   }catch(err){$('msg').textContent='Could not save. Check your connection and try again.';}
@@ -275,7 +279,7 @@ async function save(e){
 
 async function undo(id){
   try{const p=photos.find(x=>x.id===id)||{};const b=prev[id];
-    ids=await api(b?{id,names:b.names,where:b.where||'',year:p.year,file:p.file}:{id,undo:true});delete prev[id];render();}catch(e){$('status').textContent='Could not undo that entry.';$('status').className='note warn';}
+    ids=await api(b?{id,names:b.names,where:b.where||'',year:p.year,file:p.file,by:BY}:{id,undo:true,by:BY});delete prev[id];render();}catch(e){$('status').textContent='Could not undo that entry.';$('status').className='note warn';}
 }
 
 document.addEventListener('click',e=>{
