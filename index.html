@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Who is this?</title>
+<title>Amsterdam Colloquium photos</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -48,8 +48,8 @@ button,input{font:inherit;color:inherit}
 </style>
 <div class="lock" id="lock">
   <form id="lockform" autocomplete="on">
-    <h1>Who is this?</h1>
-    <p>Archive photos from the Amsterdam Colloquium, shared with colleagues to identify the people in them. Please enter the password you were given.</p>
+    <h1>Amsterdam Colloquium photos</h1>
+    <p>Archive photos from the Amsterdam Colloquium, shared with colleagues. Please enter the password you were given.</p>
     <input type="password" id="pw" placeholder="Password" autocomplete="current-password" aria-label="Password">
     <label class="rem"><input type="checkbox" id="rem"> Remember on this device</label>
     <button class="btn pri" id="unlock" type="submit">Open</button>
@@ -58,13 +58,39 @@ button,input{font:inherit;color:inherit}
 </div>
 <header class="top">
   <div class="row1">
-    <h1>Who is this?</h1>
+    <h1 id="htitle">Amsterdam Colloquium photos</h1>
+    <nav class="tabs" role="tablist"><button class="tab" id="tabB" role="tab" aria-selected="true">Browse</button><button class="tab" id="tabI" role="tab" aria-selected="false">Help identify</button></nav>
+  </div>
+  <div id="bhead">
+    <div class="srow"><input type="search" id="q" list="people" placeholder="Search a name, e.g. Barbara Partee" aria-label="Search by name" autocomplete="off"><datalist id="people"></datalist><span class="count" id="bcount"></span></div>
+    <div class="chips" id="bchips" role="toolbar" aria-label="Filter by year"></div>
+  </div>
+  <div id="ihead" hidden>
+  <div class="row1" style="margin-top:6px">
     <div class="count"><b id="left">…</b> of <span id="total">…</span> photos still need a name</div>
   </div>
   <div class="bar"><i id="prog"></i></div>
   <div class="chips" id="chips" role="toolbar" aria-label="Filter by year"></div>
   <p class="note" id="status">Loading photos…</p>
+  </div>
 </header>
+<style>
+.tabs{display:flex;gap:4px}.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-size:14px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.srow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0 8px}
+.srow input{flex:1 1 280px;min-height:44px;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,46vw),1fr));gap:12px;margin-top:12px}
+.gp{display:block;width:100%;padding:0;background:var(--card);border:1px solid var(--line);border-radius:4px;cursor:pointer;text-align:left;overflow:hidden}
+.gp img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+.gp .gn{padding:6px 8px 8px;font-size:13px;line-height:1.35}.gp .gn small{color:var(--mute)}
+.lb{position:fixed;inset:0;z-index:30;display:none;background:rgb(0 0 0/.88);color:#eee}
+.lb.open{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.lb .lv{display:grid;place-items:center;padding:16px 64px;position:relative}
+.lb .lv img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain}
+.lb .lc{padding:8px 20px 16px;text-align:center;font-size:15px}.lb .lc button{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;padding:2px 4px}
+.lb .x{position:absolute;top:8px;right:12px;width:44px;height:44px;border:0;background:none;color:#fff;font-size:32px;cursor:pointer}
+@media(max-width:760px){.lb .lv{padding:12px 48px}}
+</style>
 
 <style>
 main{padding:8px max(4vw,16px) 64px}
@@ -80,7 +106,9 @@ main{padding:8px max(4vw,16px) 64px}
 .empty{padding:60px 0;text-align:center;color:var(--mute)}
 .empty h2{font-size:32px;color:var(--ink);margin-bottom:8px}
 </style>
-<main id="main" aria-live="polite"></main>
+<main id="bmain" aria-live="polite"></main>
+<main id="main" aria-live="polite" hidden></main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="lv"><img id="lbimg" alt=""><button class="nav prev" id="lbp" aria-label="Previous photo">‹</button><button class="nav next" id="lbn" aria-label="Next photo">›</button><button class="x" id="lbx" aria-label="Close">×</button></div><div class="lc" id="lbc"></div></div>
 
 <style>
 .sheet{position:fixed;inset:0;z-index:20;display:none;background:rgb(0 0 0/.55)}
@@ -158,7 +186,7 @@ input[type=text]{width:100%;min-height:44px;padding:10px 12px;font-size:16px;bor
 .done .t{flex:1;font-size:14px}.done .t b{display:block;font-size:15px}
 .done .btn{min-height:36px;padding:6px 12px;font-size:14px}
 </style>
-<section class="done" id="donebox" hidden style="margin:0 max(4vw,16px) 60px">
+<section class="done" id="donebox" data-i hidden style="margin:0 max(4vw,16px) 60px">
   <h2>Recently identified</h2>
   <ul id="donelist"></ul>
 </section>
@@ -213,7 +241,7 @@ function render(){
 
 async function renderDone(){
   const list=Object.entries(ids).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
-  $('donebox').hidden=!list.length;
+  $('donebox').hidden=!list.length||$('ihead').hidden;
   if(!list.length)return;
   const byId=Object.fromEntries(photos.map(p=>[p.id,p]));
   setTimeout(()=>document.querySelectorAll('#donelist img[data-src]').forEach(im=>io.observe(im)),0);
@@ -305,15 +333,50 @@ async function refresh(){
     if(cur&&isDone(cur)&&$('sheet').classList.contains('open')&&!$('names').value&&![...document.querySelectorAll('#who input')].some(x=>x.value))step(1);}
   catch(e){$('status').textContent='Could not reach the shared list; saving may not work right now.';$('status').className='note warn';}
 }
+let gal=[],gyear='all',gq='',gvis=[],gcur=-1;const gurls={};
+async function gUrl(k){if(!gurls[k])gurls[k]=dec('gal/'+k+'.bin').then(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'})));return gurls[k];}
+const gio=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const im=e.target;gio.unobserve(im);gUrl(im.dataset.g).then(u=>{im.src=u;}).catch(()=>{});}},{rootMargin:'600px'});
+const fold=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ł/g,'l').replace(/ø/g,'o');
+const shownName=n=>n;
+function gfilter(){const q=fold(gq.trim());return gal.filter(p=>(gyear==='all'||p.year===+gyear)&&(!q||(/^\d{4}$/.test(q)?String(p.year)===q:p.names.some(n=>fold(n).includes(q)))));}
+function grender(){
+  gvis=gfilter();
+  const years=[...new Set(gal.map(p=>p.year))].sort();
+  const q=fold(gq.trim());const base=gal.filter(p=>!q||(/^\d{4}$/.test(q)?String(p.year)===q:p.names.some(n=>fold(n).includes(q))));
+  $('bchips').innerHTML=`<button class="chip" data-gy="all" aria-pressed="${gyear==='all'}">All years<small>${base.length}</small></button>`+years.map(y=>{const c=base.filter(p=>p.year===y).length;return c?`<button class="chip" data-gy="${y}" aria-pressed="${String(y)===String(gyear)}">${y}<small>${c}</small></button>`:''}).join('');
+  $('bcount').textContent=gvis.length===1?'1 photo':gvis.length+' photos';
+  if(!gvis.length){$('bmain').innerHTML=`<div class="empty"><h2>No photos found</h2><p>Try another spelling, or just a surname.</p></div>`;return;}
+  const ys=[...new Set(gvis.map(p=>p.year))];
+  $('bmain').innerHTML=ys.map(y=>{const ps=gvis.filter(p=>p.year===y);return `<section class="year"><h2>${y}<span>${ps.length} photo${ps.length>1?'s':''}</span></h2><div class="gal">`+
+    ps.map(p=>`<button class="gp" data-gi="${gvis.indexOf(p)}" aria-label="Open photo: ${esc(p.names.join(', '))}, ${y}"><img data-g="${p.id}t" alt=""><div class="gn">${esc(p.names.join(', '))}</div></button>`).join('')+'</div></section>';}).join('');
+  document.querySelectorAll('img[data-g]').forEach(im=>gio.observe(im));
+}
+function gopen(i){if(!gvis.length)return;gcur=(i+gvis.length)%gvis.length;const p=gvis[gcur];
+  $('lbimg').removeAttribute('src');$('lbimg').alt='Amsterdam Colloquium '+p.year+': '+p.names.join(', ');gUrl(p.id).then(u=>{if(gvis[gcur]===p)$('lbimg').src=u;});
+  $('lbc').innerHTML=`${p.year} · `+p.names.map(n=>`<button data-who="${esc(n.replace(/\?$/,''))}">${esc(n)}</button>`).join(', ')+` <span style="opacity:.6">· ${gcur+1} of ${gvis.length}</span>`;
+  $('lb').classList.add('open');document.body.style.overflow='hidden';}
+function gclose(){$('lb').classList.remove('open');document.body.style.overflow='';gcur=-1;}
+$('q').addEventListener('input',e=>{gq=e.target.value;grender();});
+$('lbp').onclick=()=>gopen(gcur-1);$('lbn').onclick=()=>gopen(gcur+1);$('lbx').onclick=gclose;
+$('lb').addEventListener('click',e=>{const w=e.target.closest('[data-who]');if(w){gq=w.dataset.who;$('q').value=gq;gyear='all';gclose();grender();window.scrollTo({top:0});return;}if(e.target===$('lb')||e.target.classList.contains('lv'))gclose();});
+document.addEventListener('keydown',e=>{if(gcur<0)return;if(e.key==='Escape')gclose();if(e.key==='ArrowRight')gopen(gcur+1);if(e.key==='ArrowLeft')gopen(gcur-1);});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-gy]');if(c){gyear=c.dataset.gy;grender();window.scrollTo({top:0});return;}const g=e.target.closest('.gp');if(g)gopen(+g.dataset.gi);});
+function tab(b){$('tabB').setAttribute('aria-selected',b);$('tabI').setAttribute('aria-selected',!b);$('bhead').hidden=!b;$('bmain').hidden=!b;$('ihead').hidden=b;$('main').hidden=b;
+  document.querySelectorAll('[data-i]').forEach(el=>{if(b)el.hidden=true;else renderDone();});try{localStorage.setItem('acp-tab',b?'b':'i');}catch(_){}}
+$('tabB').onclick=()=>tab(true);$('tabI').onclick=()=>tab(false);
+async function startGal(){try{gal=JSON.parse(new TextDecoder().decode(await dec('gallery.bin?v=1')));
+  const cnt={};gal.forEach(p=>p.names.forEach(n=>{const k=n.replace(/\?$/,'');cnt[k]=(cnt[k]||0)+1;}));
+  $('people').innerHTML=Object.keys(cnt).sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">`).join('');
+  grender();}catch(e){$('bmain').innerHTML='<div class="empty"><h2>Could not load the photos</h2><p>Reload the page to try again.</p></div>';}}
 async function start(){
-  photos=JSON.parse(new TextDecoder().decode(await dec('data.bin?v=4')));
-  $('lock').remove();render();$('status').textContent='Loading the shared list…';
+  photos=JSON.parse(new TextDecoder().decode(await dec('data.bin?v=5')));
+  $('lock').remove();render();startGal();let t0='b';try{t0=localStorage.getItem('acp-tab')||'b';}catch(_){}tab(t0!=='i');$('status').textContent='Loading the shared list…';
   await refresh();setInterval(()=>{if(!document.hidden)refresh();},30000);
 }
 async function unlockWith(key,token){KEY=key;TOKEN=token;await start();}
 $('lockform').addEventListener('submit',async e=>{e.preventDefault();
   const pw=$('pw').value.trim();if(!pw)return;$('unlock').disabled=true;$('lockerr').textContent='Checking…';
-  try{const k=await deriveKey(pw);KEY=k;await dec('data.bin?v=4');
+  try{const k=await deriveKey(pw);KEY=k;await dec('data.bin?v=5');
     const t=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ac-photos-token:'+pw)));
     if($('rem').checked){try{localStorage.setItem('acp-k',hex(await crypto.subtle.exportKey('raw',k)));localStorage.setItem('acp-t',t);}catch(_){}}
     await unlockWith(k,t);
