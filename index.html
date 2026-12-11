@@ -364,7 +364,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-gy]');if(c
 function tab(b){$('tabB').setAttribute('aria-selected',b);$('tabI').setAttribute('aria-selected',!b);$('bhead').hidden=!b;$('bmain').hidden=!b;$('ihead').hidden=b;$('main').hidden=b;
   document.querySelectorAll('[data-i]').forEach(el=>{if(b)el.hidden=true;else renderDone();});try{localStorage.setItem('acp-tab',b?'b':'i');}catch(_){}}
 $('tabB').onclick=()=>tab(true);$('tabI').onclick=()=>tab(false);
-async function startGal(){try{gal=JSON.parse(new TextDecoder().decode(await dec('gallery.bin?v=1')));
+async function startGal(){try{gal=JSON.parse(new TextDecoder().decode(await dec('gallery.bin?v=2')));
   const cnt={};gal.forEach(p=>p.names.forEach(n=>{const k=n.replace(/\?$/,'');cnt[k]=(cnt[k]||0)+1;}));
   $('people').innerHTML=Object.keys(cnt).sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">`).join('');
   grender();}catch(e){$('bmain').innerHTML='<div class="empty"><h2>Could not load the photos</h2><p>Reload the page to try again.</p></div>';}}
