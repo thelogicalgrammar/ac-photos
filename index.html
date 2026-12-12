@@ -108,7 +108,27 @@ main{padding:8px max(4vw,16px) 64px}
 </style>
 <main id="bmain" aria-live="polite"></main>
 <main id="main" aria-live="polite" hidden></main>
-<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="lv"><img id="lbimg" alt=""><button class="nav prev" id="lbp" aria-label="Previous photo">‹</button><button class="nav next" id="lbn" aria-label="Next photo">›</button><button class="x" id="lbx" aria-label="Close">×</button></div><div class="lc" id="lbc"></div></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="lv"><img id="lbimg" alt=""><button class="nav prev" id="lbp" aria-label="Previous photo">‹</button><button class="nav next" id="lbn" aria-label="Next photo">›</button><button class="x" id="lbx" aria-label="Close">×</button></div><div class="lc"><div id="lbc"></div>
+<button class="fixbtn" id="fixbtn" type="button">Name wrong or missing? Suggest a correction</button>
+<form class="fix" id="fix" hidden><label for="fixtxt">What should it say?</label><textarea id="fixtxt" rows="3" placeholder="e.g. The person on the left is Henk Verkuyl, not Hans Kamp"></textarea>
+<label for="fixby">Your name <span style="opacity:.7">(optional)</span></label><input id="fixby" type="text" autocomplete="name"><div class="fixrow"><button type="submit" class="btn pri" id="fixsend">Send</button><span id="fixmsg" role="status"></span></div></form></div></div>
+<div id="show" hidden><img id="simg" alt=""><div class="sqr"><div id="qr"></div><p>Name wrong or missing?<br>Scan to correct it</p></div>
+<div class="shud" id="shud"><button id="sprev" aria-label="Previous">‹</button><button id="splay">Pause</button><button id="snext" aria-label="Next">›</button><button id="sfs">Full screen</button><button id="sexit">Exit</button><span id="spos"></span></div></div>
+<style>
+.fixbtn{margin-top:6px;background:none;border:1px solid rgb(255 255 255/.5);color:#fff;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;font:inherit;font-size:14px}
+.fix{max-width:560px;margin:10px auto 0;text-align:left;display:grid;gap:6px}.fix label{font-size:14px}
+.fix textarea,.fix input{font:inherit;font-size:16px;padding:8px 10px;border-radius:6px;border:1px solid #888;background:#fff;color:#111;width:100%}
+.fixrow{display:flex;gap:12px;align-items:center;margin-top:4px}.fixrow span{font-size:14px}
+#show{position:fixed;inset:0;z-index:50;background:#000;cursor:none}
+#show.ui{cursor:default}
+#simg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .6s}
+#simg.fade{opacity:0}
+.sqr{position:absolute;right:2vmin;bottom:2vmin;background:#fff;color:#111;border-radius:1vmin;padding:1.2vmin;text-align:center;width:17vmin}
+.sqr #qr svg{display:block;width:100%;height:auto}.sqr p{margin:.8vmin 0 0;font:600 1.5vmin/1.25 Inter,Arial,sans-serif}
+.shud{position:absolute;left:50%;top:2vmin;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgb(0 0 0/.6);padding:8px 12px;border-radius:999px;opacity:0;transition:opacity .3s;color:#fff;font:14px Inter,Arial,sans-serif}
+#show.ui .shud{opacity:1}
+.shud button{background:none;border:1px solid rgb(255 255 255/.5);color:#fff;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font:inherit}
+</style>
 
 <style>
 .sheet{position:fixed;inset:0;z-index:20;display:none;background:rgb(0 0 0/.55)}
@@ -191,6 +211,7 @@ input[type=text]{width:100%;min-height:44px;padding:10px 12px;font-size:16px;bor
   <ul id="donelist"></ul>
 </section>
 
+<script src="qrcode.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -354,12 +375,13 @@ function grender(){
 function gopen(i){if(!gvis.length)return;gcur=(i+gvis.length)%gvis.length;const p=gvis[gcur];
   $('lbimg').removeAttribute('src');$('lbimg').alt='Amsterdam Colloquium '+p.year+': '+p.names.join(', ');gUrl(p.id).then(u=>{if(gvis[gcur]===p)$('lbimg').src=u;});
   $('lbc').innerHTML=`${p.year} · `+p.names.map(n=>`<button data-who="${esc(n.replace(/\?$/,''))}">${esc(n)}</button>`).join(', ')+` <span style="opacity:.6">· ${gcur+1} of ${gvis.length}</span>`;
+  $('fix').hidden=true;$('fixbtn').hidden=false;$('fixmsg').textContent='';$('fixtxt').value='';$('fixby').value=BY;
   $('lb').classList.add('open');document.body.style.overflow='hidden';}
 function gclose(){$('lb').classList.remove('open');document.body.style.overflow='';gcur=-1;}
 $('q').addEventListener('input',e=>{gq=e.target.value;grender();});
 $('lbp').onclick=()=>gopen(gcur-1);$('lbn').onclick=()=>gopen(gcur+1);$('lbx').onclick=gclose;
 $('lb').addEventListener('click',e=>{const w=e.target.closest('[data-who]');if(w){gq=w.dataset.who;$('q').value=gq;gyear='all';gclose();grender();window.scrollTo({top:0});return;}if(e.target===$('lb')||e.target.classList.contains('lv'))gclose();});
-document.addEventListener('keydown',e=>{if(gcur<0)return;if(e.key==='Escape')gclose();if(e.key==='ArrowRight')gopen(gcur+1);if(e.key==='ArrowLeft')gopen(gcur-1);});
+document.addEventListener('keydown',e=>{if(gcur<0||e.target.closest('input,textarea'))return;if(e.key==='Escape')gclose();if(e.key==='ArrowRight')gopen(gcur+1);if(e.key==='ArrowLeft')gopen(gcur-1);});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-gy]');if(c){gyear=c.dataset.gy;grender();window.scrollTo({top:0});return;}const g=e.target.closest('.gp');if(g)gopen(+g.dataset.gi);});
 function tab(b){$('tabB').setAttribute('aria-selected',b);$('tabI').setAttribute('aria-selected',!b);$('bhead').hidden=!b;$('bmain').hidden=!b;$('ihead').hidden=b;$('main').hidden=b;
   document.querySelectorAll('[data-i]').forEach(el=>{if(b)el.hidden=true;else renderDone();});try{localStorage.setItem('acp-tab',b?'b':'i');}catch(_){}}
@@ -367,7 +389,38 @@ $('tabB').onclick=()=>tab(true);$('tabI').onclick=()=>tab(false);
 async function startGal(){try{gal=JSON.parse(new TextDecoder().decode(await dec('gallery.bin?v=3')));
   const cnt={};gal.forEach(p=>p.names.forEach(n=>{const k=n.replace(/\?$/,'');cnt[k]=(cnt[k]||0)+1;}));
   $('people').innerHTML=Object.keys(cnt).sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">`).join('');
-  grender();}catch(e){$('bmain').innerHTML='<div class="empty"><h2>Could not load the photos</h2><p>Reload the page to try again.</p></div>';}}
+  grender();afterGal();}catch(e){$('bmain').innerHTML='<div class="empty"><h2>Could not load the photos</h2><p>Reload the page to try again.</p></div>';}}
+$('fixbtn').onclick=()=>{$('fix').hidden=false;$('fixbtn').hidden=true;$('fixtxt').focus();};
+$('fix').addEventListener('submit',async e=>{e.preventDefault();const p=gvis[gcur];const t=$('fixtxt').value.trim();
+  if(!t){$('fixmsg').textContent='Type what should change first.';return;}
+  BY=$('fixby').value.trim().slice(0,100);try{localStorage.setItem('acp-by',BY);}catch(_){}
+  $('fixsend').disabled=true;$('fixmsg').textContent='Sending…';
+  try{await api({id:'c'+p.id.slice(1),names:t.slice(0,300),where:BY?'by: '+BY:'',year:p.year,file:('correction '+p.id+' | '+p.names.join(', ')+(BY?' | by: '+BY:'')).slice(0,200)});
+    $('fixmsg').textContent='Thanks, sent.';$('fixtxt').value='';}catch(err){$('fixmsg').textContent='Couldn’t send. Try again.';}
+  $('fixsend').disabled=false;});
+const b64u=u8=>btoa(String.fromCharCode(...u8)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+const H=new URLSearchParams(location.hash.slice(1));let WANT=H.get('p');
+let SHOW=new URLSearchParams(location.search).has('show'),sorder=[],si=0,stimer=null,splaying=true,SECS=Math.max(3,+new URLSearchParams(location.search).get('secs')||10),ACCESS='';
+async function accessCode(){if(!ACCESS)ACCESS=b64u(new Uint8Array(await crypto.subtle.exportKey('raw',KEY)))+'.'+b64u(unhex(TOKEN));return ACCESS;}
+async function linkFor(id){return location.origin+location.pathname+'#p='+id+'&a='+await accessCode();}
+async function sgo(i){if(!sorder.length)return;si=(i+sorder.length)%sorder.length;const p=sorder[si];
+  $('spos').textContent=(si+1)+' / '+sorder.length;
+  const u=await gUrl(p.id);if(sorder[si]!==p)return;
+  $('simg').classList.add('fade');setTimeout(()=>{$('simg').src=u;$('simg').alt=p.names.join(', ')+', '+p.year;$('simg').classList.remove('fade');},350);
+  const q=qrcode(0,'M');q.addData(await linkFor(p.id));q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
+  gUrl(sorder[(si+1)%sorder.length].id);
+  clearTimeout(stimer);if(splaying)stimer=setTimeout(()=>sgo(si+1),SECS*1000);}
+function startShow(){const sh=new URLSearchParams(location.search).get('show');sorder=gal.slice();
+  if(sh==='shuffle')for(let i=sorder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sorder[i],sorder[j]]=[sorder[j],sorder[i]];}
+  $('show').hidden=false;document.body.style.overflow='hidden';sgo(0);}
+let uiT=null;$('show').addEventListener('mousemove',()=>{$('show').classList.add('ui');clearTimeout(uiT);uiT=setTimeout(()=>$('show').classList.remove('ui'),2500);});
+$('sprev').onclick=()=>sgo(si-1);$('snext').onclick=()=>sgo(si+1);
+$('splay').onclick=()=>{splaying=!splaying;$('splay').textContent=splaying?'Pause':'Play';sgo(si);};
+$('sfs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('show').requestFullscreen().catch(()=>{});};
+$('sexit').onclick=()=>{clearTimeout(stimer);$('show').hidden=true;document.body.style.overflow='';SHOW=false;if(document.fullscreenElement)document.exitFullscreen();};
+document.addEventListener('keydown',e=>{if($('show').hidden)return;if(e.key==='ArrowRight')sgo(si+1);else if(e.key==='ArrowLeft')sgo(si-1);else if(e.key===' '){e.preventDefault();$('splay').click();}else if(e.key==='f')$('sfs').click();else if(e.key==='Escape')$('sexit').click();});
+function afterGal(){if(SHOW)startShow();else if(WANT){const i=gal.findIndex(p=>p.id===WANT);WANT=null;if(i>=0){tab(true);gq='';gyear='all';$('q').value='';grender();gopen(gvis.findIndex(p=>p.id===gal[i].id));}}}
 async function start(){
   photos=JSON.parse(new TextDecoder().decode(await dec('data.bin?v=5')));
   $('lock').remove();render();startGal();let t0='b';try{t0=localStorage.getItem('acp-tab')||'b';}catch(_){}tab(t0!=='i');$('status').textContent='Loading the shared list…';
@@ -382,7 +435,8 @@ $('lockform').addEventListener('submit',async e=>{e.preventDefault();
     await unlockWith(k,t);
   }catch(err){KEY=null;$('lockerr').textContent='That password doesn’t work.';$('unlock').disabled=false;}
 });
-(async()=>{try{const kh=localStorage.getItem('acp-k'),t=localStorage.getItem('acp-t');
+(async()=>{const a=H.get('a');if(a&&a.includes('.')){try{const[kk,tt]=a.split('.');const k=await crypto.subtle.importKey('raw',ub64u(kk),{name:'AES-GCM'},true,['decrypt']);KEY=k;await dec('gallery.bin?v=3');history.replaceState(null,'',location.pathname+location.search+'#p='+(WANT||''));await unlockWith(k,hex(ub64u(tt)));return;}catch(_){KEY=null;}}
+  try{const kh=localStorage.getItem('acp-k'),t=localStorage.getItem('acp-t');
   if(kh&&t){const k=await crypto.subtle.importKey('raw',unhex(kh),{name:'AES-GCM'},true,['decrypt']);await unlockWith(k,t);}}catch(_){try{localStorage.removeItem('acp-k');}catch(__){}}
   if(document.getElementById('pw'))$('pw').focus();})();
 }
